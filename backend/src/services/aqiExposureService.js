@@ -101,7 +101,13 @@ export async function getTripAqiRoute(tripId, limit = 1000) {
         [tripId]
     );
     if (tripRes.rows.length === 0) throw new Error(`Trip ${tripId} khong ton tai`);
-    const gridDate = tripRes.rows[0].grid_date;
+    const tripDate = tripRes.rows[0].grid_date;
+    const gridRes = await pool.query(
+        `SELECT MAX(grid_date) AS grid_date FROM aqi_daily_grid
+         WHERE grid_date <= $1::date AND grid_date >= $1::date - interval '4 days'`,
+        [tripDate]
+    );
+    const gridDate = gridRes.rows[0]?.grid_date ?? tripDate;
 
     const thresholdRes = await pool.query(
         `SELECT high_threshold FROM aqi_daily_threshold WHERE grid_date = $1 AND pollutant = 'NO2'`,
